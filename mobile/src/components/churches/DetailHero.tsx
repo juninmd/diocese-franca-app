@@ -52,7 +52,7 @@ export function DetailHero({ image, topInset, onBack, isFavorite, onToggleFavori
 
 const styles = StyleSheet.create({
   hero: { backgroundColor: colors.hero, overflow: 'hidden', borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(20,17,15,0.32)' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,17,15,0.32)' },
   left: { position: 'absolute', left: 16 },
   right: { position: 'absolute', right: 16 },
 });

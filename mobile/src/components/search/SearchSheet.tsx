@@ -117,7 +117,7 @@ export function SearchSheet({ visible, onClose, navigationRef }: SearchSheetProp
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,8,7,0.6)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,8,7,0.6)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 20, paddingTop: 10, gap: 14 },
   grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 9, backgroundColor: colors.line },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 56, borderRadius: 18, borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.surface, paddingHorizontal: 14 },

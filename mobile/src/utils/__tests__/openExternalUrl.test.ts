@@ -47,7 +47,7 @@ describe('openExternalUrl helper', () => {
 
     it('abre URL válida e retorna true quando canOpenURL é verdadeiro', async () => {
       jest.mocked(Linking.canOpenURL).mockResolvedValue(true);
-      jest.mocked(Linking.openURL).mockResolvedValue(true);
+      jest.mocked(Linking.openURL).mockResolvedValue(undefined);
 
       const result = await openExternalUrl('https://www.diocesefranca.org.br', toast);
       expect(result).toBe(true);
