@@ -127,7 +127,7 @@ export default function PriestsScreen({ navigation }: PriestsStackScreenProps<'P
               {parishPriests.length > 0 && <Text variant="title">Párocos</Text>}
             </View>
           }
-          ListEmptyComponent={bishop ? null : (
+          ListEmptyComponent={bishop ? undefined : (
             <PriestsEmpty
               showFavorites={showFavorites}
               hasQuery={!!searchQuery}
