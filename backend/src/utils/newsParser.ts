@@ -25,7 +25,8 @@ export function publishedAtFromImage(image: string | null | undefined): string |
   const m = (image || '').match(IMAGE_STAMP);
   if (!m) return null;
   const [year, month, day, hour, minute, second] = m.slice(1).map(Number);
-  const valid = month >= 1 && month <= 12 && day >= 1 && day <= 31 && hour < 24 && minute < 60 && second < 60;
+  const daysInMonth = month >= 1 && month <= 12 ? new Date(Date.UTC(year, month, 0)).getUTCDate() : 0;
+  const valid = daysInMonth > 0 && day >= 1 && day <= daysInMonth && hour < 24 && minute < 60 && second < 60;
   if (!valid || year < 2000) return null;
   const iso = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}-03:00`;
   return Number.isNaN(Date.parse(iso)) ? null : iso;

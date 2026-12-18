@@ -1,5 +1,5 @@
 import { Linking } from 'react-native';
-import { useToast } from '../context/ToastContext';
+import { getToast } from '../context/ToastContext';
 import type { ToastApi } from '../context/ToastContext';
 
 const ALLOWED_SCHEMES = ['https:', 'http:', 'tel:', 'mailto:'];
@@ -20,16 +20,10 @@ export async function openExternalUrl(url: string | null | undefined, toast?: Pi
   const notifyError = () => {
     if (toast && typeof toast.error === 'function') {
       toast.error('Não foi possível abrir o link.');
-    } else {
-      try {
-        const t = useToast();
-        if (t && typeof t.error === 'function') {
-          t.error('Não foi possível abrir o link.');
-        }
-      } catch (e) {
-        // Fallback if toast context is unavailable
-      }
+      return;
     }
+    // Helper chamado de handlers (não de render): não pode usar hook; lê o provider ativo.
+    getToast()?.error('Não foi possível abrir o link.');
   };
 
   // `typeof` só estreita o tipo: isAllowedScheme já recusa o que não é string.

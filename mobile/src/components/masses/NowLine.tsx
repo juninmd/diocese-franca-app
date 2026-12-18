@@ -2,10 +2,11 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text, Pulse } from '../ui';
 import { colors } from '../../theme';
+import { dioceseClock } from '../../utils/massTime';
 
-// Marcador "Agora" na linha do tempo das missas de hoje.
+// Marcador "Agora" na linha do tempo das missas de hoje (relógio de Franca/SP).
 export function NowLine() {
-  const now = new Date().toTimeString().slice(0, 5);
+  const now = dioceseClock().hhmm;
   return (
     <View style={styles.row} accessibilityLabel={`Agora, ${now}`}>
       <Pulse color={colors.now} size={12} />

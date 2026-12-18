@@ -137,6 +137,11 @@ export function useToast(): ToastApi {
   return context;
 }
 
+// Fora de componentes/hooks (ex.: helpers de ação): devolve o handler ativo do provider.
+export function getToast(): ToastApi | null {
+  return toastHandler;
+}
+
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',

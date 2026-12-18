@@ -92,10 +92,10 @@ export default function PriestDetailScreen({ route, navigation }: PriestsStackSc
           <Text variant="title">Contato</Text>
           <Panel>
             {email && (
-              <ContactRow icon="mail-outline" label="Email" value={email} onPress={() => openEmail(email)} />
+              <ContactRow icon="mail-outline" label="Email" value={email} onPress={() => openEmail(email, toast)} />
             )}
             {phone && (
-              <ContactRow icon="call-outline" label="Telefone" value={phone} onPress={() => openCall(phone)} />
+              <ContactRow icon="call-outline" label="Telefone" value={phone} onPress={() => openCall(phone, toast)} />
             )}
             <ContactRow
               last
