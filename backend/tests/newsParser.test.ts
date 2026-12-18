@@ -46,6 +46,8 @@ describe('parseNews', () => {
 describe('datas', () => {
   it('rejeita carimbos impossíveis no nome da imagem', () => {
     expect(publishedAtFromImage('images/20261340120000_x.png')).toBeNull();
+    expect(publishedAtFromImage('images/20260231120000_x.png')).toBeNull(); // 31 de fevereiro
+    expect(publishedAtFromImage('images/20260431120000_x.png')).toBeNull(); // 31 de abril
     expect(publishedAtFromImage('images/foto.png')).toBeNull();
     expect(publishedAtFromImage(null)).toBeNull();
   });

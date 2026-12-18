@@ -45,7 +45,7 @@ export const normalizeName = (name: string): string =>
     .trim();
 
 export async function crawlParishes({ firstId = FIRST_ID, lastId = LAST_ID, log = console }: CrawlOptions = {}): Promise<ParsedParish[]> {
-  const ids = Array.from({ length: lastId - firstId }, (_, i) => firstId + i);
+  const ids = Array.from({ length: Math.max(0, lastId - firstId + 1) }, (_, i) => firstId + i);
   const parishes: ParsedParish[] = [];
   const unparsed: number[] = [];
   for (let i = 0; i < ids.length; i += CONCURRENCY) {

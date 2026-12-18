@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMasses } from '../hooks/useData';
 import { scheduleReminder } from '../services/ReminderService';
 import { nextReminder } from '../utils/reminderTime';
+import { dioceseClock, DIOCESE_TIMEZONE } from '../utils/massTime';
 import { useToast } from '../context/ToastContext';
 import { ListSkeleton } from '../components/Skeleton';
 import { Text, EmptyState, FadeIn, IconButton } from '../components/ui';
@@ -25,7 +26,8 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const search = useSearch();
-  const today = DAY_NAMES[new Date().getDay()];
+  const clock = dioceseClock();
+  const today = DAY_NAMES[clock.day];
   const resource = useMasses();
   const masses = resource.data || EMPTY;
   const [refreshing, setRefreshing] = useState(false);
@@ -74,7 +76,7 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
     (selectedDay === 'all' || m.dayOfWeek === selectedDay) && (massType === 'all' || m.type === massType))), [masses, selectedDay, massType]);
   const types = useMemo(() => [...new Set(masses.map((m) => m.type))], [masses]);
   const nextId = useMemo(() => findNextMassId(masses), [masses]);
-  const nowHHMM = new Date().toTimeString().slice(0, 5);
+  const nowHHMM = clock.hhmm;
   const hasFilters = selectedDay !== 'all' || massType !== 'all';
   const openChurch = (churchId: number) => navigation.navigate('Churches', { screen: 'ChurchDetail', params: { churchId } });
 
@@ -119,7 +121,7 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
           <Text variant="overline">Toda a diocese</Text>
           <Text variant="display">Horários de missa</Text>
           <Text variant="body" style={{ color: colors.muted }}>
-            {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })} · toda a diocese
+            {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: DIOCESE_TIMEZONE })} · toda a diocese
           </Text>
         </View>
         <IconButton icon="search" label="Busca universal" onPress={search.open} />

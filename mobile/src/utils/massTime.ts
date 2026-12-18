@@ -35,19 +35,67 @@ const DAY_INDEX: Record<string, number> = {
 };
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEK_MINUTES = 7 * 24 * 60;
+export const DIOCESE_TIMEZONE = 'America/Sao_Paulo';
+
+export interface DioceseClock {
+  /** 0 = domingo ... 6 = sábado */
+  day: number;
+  minutes: number;
+  year: number;
+  month: number;
+  date: number;
+  /** "HH:MM" no relógio de Franca */
+  hhmm: string;
+}
+
+// Criar Intl.DateTimeFormat é caro e as telas calculam a próxima missa várias vezes por render.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatterFor(timeZone: string): Intl.DateTimeFormat {
+  let formatter = formatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+    });
+    formatters.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+const pad = (n: number): string => String(n).padStart(2, '0');
 
 // Relógio de Franca/SP (os horários das missas são de lá); cai para o relógio do aparelho se o Intl falhar.
-function dioceseClock(now: Date): { day: number; minutes: number } {
+export function dioceseClock(now: Date = new Date(), timeZone: string = DIOCESE_TIMEZONE): DioceseClock {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+    const parts = formatterFor(timeZone)
       .formatToParts(now)
       .reduce<Partial<Record<Intl.DateTimeFormatPartTypes, string>>>((acc, p) => ({ ...acc, [p.type]: p.value }), {});
     const day = WEEKDAYS.indexOf(parts.weekday ?? '');
-    if (day >= 0) return { day, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+    const hours = Number(parts.hour);
+    const minutes = Number(parts.minute);
+    if (day >= 0 && Number.isFinite(hours) && Number.isFinite(minutes)) {
+      const hour = hours % 24;
+      return {
+        day,
+        minutes: hour * 60 + minutes,
+        year: Number(parts.year),
+        month: Number(parts.month),
+        date: Number(parts.day),
+        hhmm: `${pad(hour)}:${pad(minutes)}`,
+      };
+    }
   } catch (error) {
     // usa o relógio local abaixo
   }
-  return { day: now.getDay(), minutes: now.getHours() * 60 + now.getMinutes() };
+  const hours = now.getHours();
+  const minutes = now.getMinutes();
+  return {
+    day: now.getDay(),
+    minutes: hours * 60 + minutes,
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+    date: now.getDate(),
+    hhmm: `${pad(hours)}:${pad(minutes)}`,
+  };
 }
 
 /**
