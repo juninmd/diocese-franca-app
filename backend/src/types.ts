@@ -139,6 +139,9 @@ export interface Catalog {
   /** missas da matriz (masses.json) + das capelas (churches.json), para /api/masses */
   allMasses: Mass[];
   churchesById: Map<number, Church>;
+  priestsById: Map<number, Priest>;
+  /** paróquias atendidas por cada padre (churchIds ou churchId), na ordem de `priests` */
+  priestsByChurch: Map<number, Priest[]>;
   massesByChurch: Map<number, Mass[]>;
 }
 
