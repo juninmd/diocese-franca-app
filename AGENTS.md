@@ -5,7 +5,7 @@ Diocese of Franca app: a REST API (`backend/`) that scrapes https://diocesefranc
 ## Stack
 
 - Backend: TypeScript (strict), Node.js, Express 5, Axios, Cheerio, html-entities; Jest (ts-jest) and Supertest. pnpm 10.
-- Mobile: TypeScript (strict), Expo SDK 54, React Native, React Navigation 7, expo-notifications, expo-location; Playwright for E2E.
+- Mobile: TypeScript (strict), Expo SDK 58, React Native 0.88, React Navigation 7, expo-notifications, expo-location; Playwright for E2E.
 - No linter is configured.
 
 ## Commands
@@ -15,7 +15,7 @@ Diocese of Franca app: a REST API (`backend/`) that scrapes https://diocesefranc
 pnpm install && pnpm build && pnpm start   # PORT, default 3000
 pnpm dev                                   # tsx watch
 pnpm typecheck                             # CI gate
-pnpm test                                  # Jest: 118 tests in 14 suites, includes data/ JSON integrity
+pnpm test                                  # Jest: 140 tests in 17 suites, includes data/ JSON integrity
 pnpm scrape                                # needs network; rewrites backend/data/*.json
 pnpm sync:diocese                          # needs network; rewrites backend/data/*.json
 
@@ -34,7 +34,7 @@ E2E specs include `offline_cache.spec.ts`, `foranias_and_clergy.spec.ts`, and `s
 - `backend/src/routes/`: API routes. `backend/src/utils/`: one responsibility per module (`fileStore`, `catalog`, `geocode`, `chapelParser`, `nextMass`). `backend/src/middleware/cache.ts`. `backend/src/scraper.ts`.
 - `backend/src/types.ts`: API domain types. `backend/data/`: scraped JSON, plus the manual `depara.json` and the `addressCoords.json` cache.
 - `mobile/src/`: components, hooks (`useData.ts`), services (`api.ts`, `cache.ts`), theme, context (`SearchContext.tsx`), navigation (`navigation/types.ts`), domain types (`types.ts`).
-- `mobile/e2e/`: Playwright specs. `backend/tests/` and `mobile/src/utils/__tests__/`: unit tests.
+- `mobile/e2e/`: Playwright specs (run against the exported web build). `backend/tests/`: Jest unit/integration tests.
 
 ## Conventions
 
@@ -57,8 +57,8 @@ E2E specs include `offline_cache.spec.ts`, `foranias_and_clergy.spec.ts`, and `s
 - Manual data fixes go in `backend/data/depara.json`; the scraper does not overwrite it.
 - `mobile/.env.example` documents `API_BASE_URL`, but the code does not read it yet. The URL lives in `mobile/src/services/api.ts`.
 - Deploy: the API image is `ghcr.io/juninmd/diocese-franca-api` (`backend/Dockerfile`, `docker.yml`, pushes only from master). Manifests are in `juninmd/app-charts/diocese-franca` (ArgoCD). Outside dev the app uses `https://diocese-franca.antonio-code.duckdns.org`; web on localhost uses `http://localhost:3000`.
-- Android APK: `android-apk.yml` (expo prebuild, then `gradlew assembleRelease`) publishes fixed links: `releases/download/apk-latest/diocese-franca.apk` (master) and `apk-preview` (PRs).
-- CI: `typecheck.yml` runs backend typecheck, test, and build, and mobile typecheck. `validate.yml` and `security.yml` call reusable workflows from `juninmd/base-actions` (validation and Gitleaks). `release-drafter.yml` only updates the draft release.
+- Android APK: `android-apk.yml` (expo prebuild, then `gradlew assembleRelease`) publishes the fixed link `releases/download/apk-latest/diocese-franca.apk` on master/dispatch; PRs only validate/build and upload the artifact.
+- CI: `typecheck.yml` runs backend typecheck, test, and build, and mobile typecheck. `validate.yml`, `security.yml` and `sast.yml` call reusable workflows from `juninmd/base-actions` (validation, Gitleaks and Semgrep). `release-drafter.yml` only updates the draft release; `docker.yml`, `pages.yml` and `android-apk.yml` build/deploy their targets.
 - Playwright output (`test-results/`) is generated and gitignored.
 
 ## Do not

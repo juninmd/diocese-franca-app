@@ -4,141 +4,99 @@
   <img src="mobile/screenshots/home_full.png?v=42" alt="Diocese de Franca Banner" width="100%" />
 </p>
 
-Aplicativo completo para a Diocese de Franca com backend API REST e app React Native.
+Aplicativo da Diocese de Franca com API REST em TypeScript (`backend/`) e app React Native / Expo com build web (`mobile/`).
 
-> **Status: 100% Funcional e em Produção** - Backend Tests: 118/118 passing | E2E Playwright Tests: 21/21 passing
+> **Status:** backend com 140 testes Jest em 17 suítes (inclui integridade dos dados), E2E Playwright cobrindo os fluxos principais, build web publicado no GitHub Pages e APK Android automatizado.
 
 ## Funcionalidades
 
-### Backend API & Scraper Autônomo
-- REST API com Express.js 5.x
-- Compressão gzip e headers de segurança (Helmet)
-- Health check endpoint para monitoramento
-- Middleware de validação e tratamento de erros
-- Respostas padronizadas com wrapper `{ success, count, data }`
-- **Scraper Aprimorado (`backend/scraper.js` e `backend/utils/dioceseEnricher.js`)**: Raspagem completa e autônoma de https://diocesefranca.org.br/ trazendo:
-  - **Notícias**: títulos, categorias, fotos, links e data de publicação (extraída do carimbo no nome da imagem, sem inventar "hoje").
-  - **Paróquias e Foranias**: 45 paróquias com endereços, contatos, expediente (cobertura total de 45 paróquias com expediente da secretaria após flexibilização dos rótulos), horários de atendimento do padre (`priestAttendance`), vínculo com as 5 Foranias da Diocese (Beata Rita Amada de Jesus, Nossa Senhora Aparecida, Nossa Senhora da Conceição, Santa Gianna e São Joaquim), redes sociais (Facebook, Instagram, YouTube e WhatsApp), capelas, comunidades, santuários, mosteiros e conventos vinculados e links de imagem.
-  - **Padres e Clero Enriquecido**: 103 sacerdotes e diáconos (incluindo foto oficial do Bispo Diocesano Dom Paulo Roberto Beloto, Párocos, Vigários Gerais, Vigários Episcopais, Administradores Paroquiais, Reitores, Chanceleres, Diretores Espirituais, Párocos Eméritos, Padres Auxiliares, Assessores Diocesanos, Diáconos Permanentes e Colaboradores) vinculados a cada comunidade, com fotos oficiais, data de nascimento (`birthDate`) e data de ordenação (`ordinationDate`). Cobertura expandida para 69 sacerdotes e diáconos com biografia e fotos oficiais através de paginação dinâmica e matching ortográfico e fonético resiliente.
-  - **Horários de Missa**: 275 horários semanais estruturados por dia e horário ("06h30; 11h30 e 19 h", dias colados na mesma linha, listas "a/e" e novos formatos são interpretados; o que é irregular vira nota).
-- **Capelas com horários próprios** e **coordenadas por endereço** (geocode da matriz via OpenStreetMap, com cache em `data/addressCoords.json`) — unificados do bot [missas-franca](https://github.com/juninmd/missas-franca).
-- **Igrejas próximas** (`/api/churches/nearby`): ordena as paróquias pela distância (fórmula de Haversine) até uma coordenada e calcula a próxima missa de cada uma.
-- **Cache no backend**: leitura dos JSONs com invalidação por `mtime` (o scraper atualiza a API sem reinício), `Cache-Control` + `ETag`/304 e índices por id.
-- **Scraper seguro**: escrita atômica e recusa de sobrescrever dados com resultado vazio ou muito menor (site fora do ar / layout alterado); ids de padres estáveis entre execuções.
-- **118 testes automatizados (Jest em 14 suítes)** cobrindo endpoints, cache HTTP, parsers (notícias, paróquias, foranias, clero enriquecido, redes sociais, capelas, missas, telefones locais com DDD e variantes de expediente), construção do catálogo, integridade dos JSONs, geolocalização, próxima missa (fuso de Brasília) e normalização de nomes.
+### Backend (API + scraper)
+- Express 5 + TypeScript estrito, Helmet, CORS, compressão gzip e rate limit (120 req/min).
+- Health check `/api/health` com `Cache-Control: no-store`, versão e status (`healthy`, `degraded`, `unhealthy`).
+- Respostas padronizadas `{ success, count, data }` e erros com `{ error, message }`.
+- Cache dos JSONs invalidado por `mtime` (`utils/fileStore.ts`), `Cache-Control` + `ETag`/304 nas listas e respostas sem cache para dados dependentes do relógio (`nextMass`).
+- **Scraper** de https://www.diocesefranca.org.br/ (`pnpm scrape`) e sincronização das paróquias (`pnpm sync:diocese`):
+  - **Notícias**: título, categoria, imagem, link e data extraída do carimbo da imagem (sem inventar data).
+  - **Paróquias e foranias**: 45 paróquias com endereço, contatos, expediente da secretaria, atendimento do padre, redes sociais, capelas/comunidades e vínculo com as 5 foranias. Capelas e horários irregulares ficam em `churches.json`.
+  - **Clero**: 103 sacerdotes e diáconos com função, vínculo com uma ou mais paróquias (`churchIds`), bio, foto e datas de nascimento/ordenação quando disponíveis no site. IDs de padres são preservados entre execuções (favoritos do app).
+  - **Missas**: 277 horários semanais das matrizes (`masses.json`) + 186 horários de capelas derivados de `churches.json` (`/api/masses` totaliza 463).
+  - **Geocodificação**: coordenadas por endereço via Nominatim com cache em `data/addressCoords.json` e fallback para o centro da cidade (`data/cityCoords.json`); coordenadas manuais (`manual: true`) são respeitadas.
+  - **Escrita segura**: `writeIfSane` grava atomicamente (tmp + rename) e recusa resultado vazio ou encolhimento brusco; ajustes manuais ficam em `data/depara.json`.
+- **Próxima missa**: calculada em `America/Sao_Paulo` (`utils/nextMass.ts`) e usada em `/api/churches/:id` e `/api/churches/nearby`.
+- **Igrejas próximas** (`/api/churches/nearby`): ordena por distância (Haversine) e calcula a próxima missa de cada igreja.
 
-### Mobile App
-- Interface moderna com design profissional
-- **Pull-to-refresh** em todas as listas
-- **Skeleton loaders** durante carregamento
-- **Sistema de favoritos** persistente (AsyncStorage)
-- **Toast notifications** para feedback de ações
-- **Indicador de rede** offline/online
-- Busca em tempo real com filtros
-- Compartilhamento via Share API
-- Estados de loading e erro tratados
-
-## Novidades Implementadas
-
-### Mobile
-- Deploy web no GitHub Pages ([juninmd.github.io/diocese-franca-app](https://juninmd.github.io/diocese-franca-app/)) com Metro bundler suportando `react-native-web`.
-- Lembrete diário às 08:00 configurado na Home usando `expo-notifications`.
-- Adição de Notificações Locais (`expo-notifications`) para as interações de agendamento: "Lembrete Confissão" em Detalhes do Padre, notificações em horários de missas (`MassesScreen.js`), e em Detalhes da Igreja ("Agendar Visita").
-- empty/error states de toda a aplicação (Home, Listas, Detalhes) padronizados com tom acolhedor e empático ("Puxa,...").
-- Consistência de `activeOpacity={0.8}` para feedback tátil em botões e listas interativas.
-- **Lembrete de Confissão e Missas**: Uso do `expo-notifications` para solicitar permissão e engatilhar agendamentos locais (`scheduleNotificationAsync`).
-- **Igrejas próximas ("Perto de mim")**: filtro em `ChurchesScreen.js` que usa `expo-location` (`LocationService.js`) para solicitar a localização do usuário e ordenar as paróquias por distância com o badge da próxima missa.
-- **Card "Igreja mais próxima" na Home**: destaca a paróquia mais próxima com horário da próxima missa.
-- **Próxima missa na tela de detalhes**: banner em `ChurchDetailScreen.js` mostrando a próxima missa calculada.
-- **Cache offline (stale-while-revalidate)**: `src/services/cache.js` + `src/hooks/useResource.js` mostram na hora o que já foi baixado (memória + AsyncStorage), revalidam em segundo plano e, sem rede, mantêm a cópia salva com aviso acolhedor (`NetworkStatus`, sem polling). A próxima missa é recalculada no aparelho.
-- **21 Testes E2E (Playwright)** validando fluxos na versão Web, detalhes da igreja (com foranias, atendimento do padre, redes sociais, WhatsApp e capelas), detalhes do clero (com ordenação, nascimento e fotos oficiais), homologação aprimorada de dados raspados, lembretes, estados vazios e capturando screenshots atualizadas.
-
-### Backend & Scraper
-- **Scraper Unificado e Aprimorado (`backend/scraper.js`)**: Raspagem de notícias, paróquias, foranias, clero enriquecido e horários de missa em https://diocesefranca.org.br/.
-- **Enriquecimento Territorial e Biográfico (`backend/utils/dioceseEnricher.js`)**: mapeia as 5 foranias diocesanas e extrai dados biográficos e fotos dos sacerdotes e diáconos através de requisições concorrentes com rate limit seguro.
-- Tratamento robusto contra falhas de rede com retries exponenciais e preservação dos JSONs atuais quando a raspagem falha.
-- Decodificação completa de HTML Entities com a biblioteca `html-entities` e limpeza de formatação.
-- Endpoint de health check `/api/health`
-- Testes automatizados cobrindo catálogo, foranias e integridade dos dados raspados.
+### Mobile (Expo / React Native)
+- UI **"Vitral Vivo"**: temas claro/escuro seguindo o sistema, cor de destaque conforme o tempo litúrgico, fontes Fraunces e Manrope.
+- Navegação por abas (React Navigation 7): Home, Igrejas, Missas e Padres, com telas de detalhe.
+- **Cache offline stale-while-revalidate** (`services/cache.ts` + `hooks/useResource.ts`): memória + AsyncStorage, revalidação em segundo plano, aviso de dados salvos sem rede e recalculo local da próxima missa.
+- **Busca universal** (igrejas, padres, foranias e horários), filtros por forania e favoritos persistentes.
+- **Perto de mim** com `expo-location` (permissão, timeout e mensagens por motivo de falha) e card da igreja mais próxima na Home.
+- **Lembretes** com `expo-notifications` (Ângelus, leitura da Bíblia, missas, visita e confissão; na web usa `Notification` + timer).
+- Pull-to-refresh, skeletons, toasts, estados vazios/erro acolhedores e compartilhamento nativo.
+- Tela de Missas com relógio de Franca/SP (`dioceseClock`), faixa de dias, filtro por tipo, marcação de missa passada e próxima missa.
 
 ## Tecnologias
 
-### Backend
-- Node.js + Express.js 5.x
-- Axios + Cheerio + HTML-Entities
-- CORS, Compression, Helmet
-- Jest (118 testes em 14 suítes)
-
-### Mobile
-- React Native (Expo SDK 54)
-- React Navigation 7
-- AsyncStorage (favoritos persistentes)
-- @expo/vector-icons (Ionicons)
-- Playwright E2E (21 testes)
+| Camada | Stack |
+|--------|-------|
+| Backend | TypeScript 6 (strict), Node.js 22/24, Express 5, Axios, Cheerio, html-entities, Jest 30 + ts-jest + Supertest |
+| Mobile | TypeScript 7 (strict), Expo SDK 58, React Native 0.88, React 19, React Navigation 7, AsyncStorage, expo-notifications, expo-location, react-native-svg |
+| Testes E2E | Playwright (build web via `expo export -p web`, servida por `serve` na porta 3001) |
 
 ## Estrutura do Projeto
 
 ```
 diocese-franca-app/
 ├── backend/
-│   ├── data/                    # Dados JSON (Notícias, Igrejas, Padres, Missas)
-│   │   ├── news.json
-│   │   ├── churches.json
-│   │   ├── priests.json
-│   │   └── masses.json
-│   ├── routes/                 # Rotas da API
-│   │   ├── churches.js
-│   │   ├── priests.js
-│   │   ├── masses.js
-│   │   └── news.js
-│   ├── middleware/             # Middleware Express
-│   │   ├── cache.js
-│   └── validation.js
-│   ├── utils/                   # Funções auxiliares e parsers
-│   │   ├── geo.js
-│   │   ├── nextMass.js
-│   │   ├── newsParser.js
-│   │   ├── parishParser.js
-│   │   ├── massParser.js
-│   │   ├── catalogBuilder.js
-│   │   ├── fileStore.js
-│   │   └── http.js
-│   ├── tests/                  # Testes automatizados Jest
-│   ├── scraper.js              # Scraper completo da Diocese
-│   ├── index.js                # Entry point API
+│   ├── data/                     # JSONs versionados + depara.json + caches de coordenadas
+│   ├── src/
+│   │   ├── routes/               # churches.ts, priests.ts, masses.ts, news.ts
+│   │   ├── middleware/           # cache.ts (Cache-Control), validation.ts
+│   │   ├── utils/                # fileStore, catalog, catalogBuilder, nextMass, geo,
+│   │   │                         # geocode, parsers (news/parish/mass/chapel), safeUrl, http...
+│   │   ├── scripts/syncDiocese.ts
+│   │   ├── index.ts              # app Express + servidor
+│   │   └── scraper.ts            # scraper completo
+│   ├── tests/                    # Jest (17 suítes, inclui fixtures HTML e integridade dos dados)
+│   ├── Dockerfile
+│   ├── tsconfig.json / tsconfig.test.json
 │   └── package.json
-│
-└── mobile/
-    ├── e2e/                    # Testes End-to-End com Playwright
-    ├── screenshots/            # Screenshots geradas pelos testes E2E
-    ├── src/
-    │   ├── components/
-    │   ├── context/
-    │   ├── hooks/
-    │   ├── navigation/
-    │   ├── screens/
-    │   ├── services/
-    │   └── utils/
-    ├── App.js
-    └── package.json
+├── mobile/
+│   ├── src/
+│   │   ├── components/           # ui, churches, home, masses, priests, search
+│   │   ├── context/              # SearchContext, ToastContext
+│   │   ├── hooks/                # useData, useResource, useReduceMotion
+│   │   ├── navigation/           # abas, stacks e tipos de rota
+│   │   ├── screens/              # Home, Churches, ChurchDetail, Masses, Priests, PriestDetail
+│   │   ├── services/             # api, cache, connection, Favorites, Location, Reminder, permissions
+│   │   ├── theme/                # tokens, tipografia e tempo litúrgico
+│   │   └── utils/                # massTime, reminderTime, openExternalUrl
+│   ├── e2e/                      # specs Playwright
+│   ├── screenshots/              # prints gerados/atualizados pelos E2E
+│   ├── app.json
+│   └── package.json
+├── .github/workflows/            # typecheck, validate, security, sast, docker, pages, android-apk
+└── README.md / QUICK_START.md / AGENTS.md
 ```
 
 ## Requisitos
 
-- Node.js 20+ (validado com Node 24) e [pnpm](https://pnpm.io/) (cada pacote tem `pnpm-lock.yaml`)
-- Para os testes E2E: navegador Chromium do Playwright (`npx playwright install chromium`)
+- Node.js 20+ (validado com Node 24) e [pnpm](https://pnpm.io/) 10 (`packageManager: pnpm@10.34.5`).
+- Para E2E: Chromium do Playwright (`npx playwright install chromium`).
+- Opcional: Docker para a imagem da API e JDK 17/Android SDK para build nativo local.
 
 ## Configuração
 
 | Onde | Variável | Uso |
 |------|----------|-----|
 | `backend/.env.example` | `PORT` | Porta da API (padrão `3000`) |
-| `backend/.env.example` | `NODE_ENV` | Ambiente de execução |
-| `mobile/.env.example` | `API_BASE_URL` | Documentada no exemplo, mas **ainda não é lida pelo código** |
+| `backend/.env.example` | `NODE_ENV` | `development` detalha mensagens de erro; produção usa mensagem genérica |
+| `backend/.env.example` | `TRUST_PROXY` | Configura `trust proxy` do Express atrás de proxy reverso (`true`, `false`, número ou expressão) |
+| `backend/.env.example` | `DATA_MAX_AGE_DAYS` | Dias até o catálogo ser considerado `degraded` no health check (padrão `14`) |
+| `mobile/.env.example` | `API_BASE_URL` | Documentada no exemplo, mas **não é lida pelo código** |
 
-O backend lê `PORT` direto de `processenv` (não carrega arquivo `.env` sozinho; exporte a variável no shell).
-No mobile, a URL da API está fixa em `mobile/src/services/api.js` (`http://localhost:3000`); para emulador Android ou
-dispositivo físico, edite a constante `API_BASE_URL` nesse arquivo.
+O backend lê as variáveis direto de `process.env` (não carrega `.env` sozinho); exporte no shell ou no ambiente do container.
+No mobile, a URL da API está em `mobile/src/services/api.ts`: na web em `localhost`/`127.0.0.1` (dev/E2E) ou em `__DEV__` usa `http://localhost:3000`; caso contrário usa `https://diocese-franca.antonio-code.duckdns.org`. Para apontar um dispositivo físico para uma API local, ajuste a constante nesse arquivo.
 
 ## Instalação e Execução
 
@@ -147,9 +105,11 @@ dispositivo físico, edite a constante `API_BASE_URL` nesse arquivo.
 ```bash
 cd backend
 pnpm install
-pnpm start            # API em http://localhost:3000 (também: pnpm dev)
-node scraper.js       # raspa diocesefranca.org.br e atualiza backend/data/*.json (precisa de rede)
-node scripts/syncDiocese.js   # sincroniza igrejas/padres/missas com as páginas das paróquias (precisa de rede)
+pnpm build            # compila src/ -> dist/
+pnpm start            # API em http://localhost:3000 (node dist/index.js)
+# ou: pnpm dev        # tsx watch
+pnpm scrape           # precisa de rede; atualiza backend/data/*.json
+pnpm sync:diocese     # precisa de rede; sincroniza paróquias/padres/missas
 ```
 
 ### Mobile
@@ -157,117 +117,126 @@ node scripts/syncDiocese.js   # sincroniza igrejas/padres/missas com as páginas
 ```bash
 cd mobile
 pnpm install
-pnpm start            # Expo (também: pnpm android | pnpm ios | pnpm web)
+pnpm start            # Expo (QR code)
+pnpm android          # build/run Android (expo run:android)
+pnpm ios              # build/run iOS (expo run:ios, macOS)
+pnpm web              # Expo web em desenvolvimento
 ```
 
 ## Testes
 
 ```bash
-# Backend: 118 testes Jest em 14 suítes
+# Backend: 140 testes Jest em 17 suítes (typecheck + build também são gates de CI)
 cd backend
+pnpm typecheck
 pnpm test
+pnpm build
 
-# Mobile: 21 testes E2E Playwright contra o bundle web exportado
+# Mobile: typecheck (gate de CI) e build web
 cd ../mobile
-pnpm install
-npx expo export -p web      # gera mobile/dist
-npx playwright test         # sobe `npx serve dist -p 3001` automaticamente
+pnpm typecheck
+pnpm exec expo export -p web
+
+# E2E Playwright (precisa da API em http://localhost:3000 com dados reais)
+cd ../mobile
+npx playwright test   # sobe `npx serve dist -p 3001` automaticamente
 ```
 
-Os E2E esperam a API em `http://localhost:3000` (ou exibem os estados vazios) e regravam os prints em `mobile/screenshots/`.
+Os E2E regravam prints em `mobile/screenshots/` e esperam a API em `http://localhost:3000` (ou exibem estados vazios/offline).
 
 ## Lint
 
-Não há linter configurado no repositório (nenhum script `lint` em `backend/` ou `mobile/`).
+Não há linter configurado no repositório (nenhum script `lint` em `backend/` ou `mobile/`). Os gates são TypeScript strict, Jest e build.
 
 ## Build e deploy
 
-- **Configuração de Identificadores Nativos (EAS/Stores):** O arquivo `mobile/app.json` define os identificadores reais da aplicação para builds nativos (iOS/Android):
-  - **Nome da Aplicação:** `Diocese de Franca`
-  - **Slug:** `diocese-franca`
-  - **Identificador de Pacote (iOS & Android):** `br.org.diocesefranca.app`
-  - **Plugins de Notificação:** `expo-notifications` configurado com ícone `./assets/icon.png` e cor de destaque `#7A1E2C` (vinho litúrgico).
-  - **Tema:** Mantido em `userInterfaceStyle: "light"` enquanto não há suporte completo a tema escuro.
-- **Web (GitHub Pages):** `.github/workflows/pages.yml` roda `npx expo export -p web` em `mobile/` a cada push no `master` e publica `mobile/dist` em https://juninmd.github.io/diocese-franca-app/. O subcaminho vem de `experiments.baseUrl` no `mobile/app.json`, e `404.html` é cópia do `index.html` (fallback de SPA).
-- **Backend:** não há Dockerfile nem pipeline de deploy no repositório; rode `pnpm start` no ambiente de destino.
+- **Web (GitHub Pages):** `.github/workflows/pages.yml` roda `npx expo export -p web` em `mobile/` a cada push no `master` (ou manual) e publica `mobile/dist` em https://juninmd.github.io/diocese-franca-app/. O subcaminho vem de `experiments.baseUrl` (`/diocese-franca-app`) em `mobile/app.json`; `404.html` é cópia do `index.html` para fallback de SPA.
+- **API (Docker):** `backend/Dockerfile` gera a imagem de produção (build multi-stage, usuário `node`, healthcheck em `/api/health`). `.github/workflows/docker.yml` publica `ghcr.io/juninmd/diocese-franca-api` apenas em push no `master`; os manifestos de deploy ficam em `juninmd/app-charts/diocese-franca` (ArgoCD).
+- **Android APK:** `.github/workflows/android-apk.yml` roda `expo prebuild` + `gradlew assembleRelease` e publica o link fixo `releases/download/apk-latest/diocese-franca.apk` em push no `master` (ou dispatch no master). Em PRs o workflow apenas valida/compila e sobe o artefato.
+- **Identificadores nativos (`mobile/app.json`):** nome `Diocese de Franca`, bundle/package `br.org.diocesefranca.app`, notificações com canal `lembretes`, permissões de localização/notificação e `userInterfaceStyle: "automatic"`.
 
 ## Gates de CI
 
 | Workflow | Gatilho | O que checa |
 |----------|---------|-------------|
-| `validate.yml` | PR e push em `main`/`master` | Chama o reusable `juninmd/base-actions/.github/workflows/reusable-validate.yml` (validação de código definida no repositório `base-actions`) |
-| `security.yml` | push em `main`/`master` | Chama o reusable `reusable-security-scan.yml` (Gitleaks) |
-| `release-drafter.yml` | push em `main`/`master` e PR | Atualiza o rascunho de release (não bloqueia) |
+| `typecheck.yml` | PR e push em `master` | Backend: `pnpm typecheck`, `pnpm test`, `pnpm build`. Mobile: `pnpm typecheck` |
+| `validate.yml` | PR e push em `main`/`master` | Reusable `juninmd/base-actions/.github/workflows/reusable-validate.yml@main` |
+| `security.yml` | push em `main`/`master` | Reusable `reusable-security-scan.yml` (Gitleaks) |
+| `sast.yml` | push em `main`/`master` e manual | Reusable `reusable-sast.yml` (Semgrep, não bloqueante neste ciclo) |
+| `docker.yml` | push/PR em `backend/**` e manual | Build (e push no master) da imagem da API |
+| `pages.yml` | push em `mobile/**` no `master` e manual | Build web + deploy no GitHub Pages |
+| `android-apk.yml` | push/PR em `mobile/**` e manual | Prebuild + APK release; publica link fixo só no master |
+| `release-drafter.yml` | push em `master` e PR | Atualiza o rascunho de release |
 
 ## Endpoints da API
 
 | Método | Endpoint | Descrição |
 |--------|----------|-----------|
-| GET | `/` | Raiz da API |
-| GET | `/api/health` | Health check |
+| GET | `/` | Raiz da API com links dos endpoints |
+| GET | `/api/health` | Health check (`healthy`/`degraded`/`unhealthy`, versão, contagens e datas dos dados) |
 | GET | `/api/churches` | Lista todas as igrejas |
-| GET | `/api/churches/:id` | Detalhes de uma igreja (inclui a próxima missa) |
-| GET | `/api/churches/nearby?lat=&lng=` | Igrejas ordenadas por distância até uma coordenada |
-| GET | `/api/priests` | Lista todos os padres |
-| GET | `/api/priests/:id` | Detalhes de um padre |
-| GET | `/api/masses` | Lista todos os horários de missas |
-| GET | `/api/masses/by-church/:id` | Missas por igreja |
-| GET | `/api/masses/by-day/:dia` | Missas por dia da semana |
+| GET | `/api/churches/nearby?lat=&lng=` | Igrejas com coordenadas ordenadas por distância + próxima missa |
+| GET | `/api/churches/:id` | Detalhes da igreja (missas, próxima missa, clero e pároco) |
+| GET | `/api/priests` | Lista todos os padres com paróquia resumida |
+| GET | `/api/priests/:id` | Detalhes de um padre (com paróquia completa) |
+| GET | `/api/masses` | Missas das matrizes + capelas (`?chapels=false` só matrizes) |
+| GET | `/api/masses/by-church/:churchId` | Missas da matriz de uma igreja |
+| GET | `/api/masses/by-day/:day` | Missas por dia da semana (aceita acentos ou sem acento, ex.: `sabado`) |
 | GET | `/api/news` | Notícias atualizadas da Diocese |
 
 ## Dados Atualizados
 
-| Entidade | Quantidade Raspada |
-|----------|--------------------|
+| Entidade | Quantidade |
+|----------|------------|
 | Paróquias | 45 |
-| Foranias Mapeadas | 5 (100% de cobertura diocesana) |
-| Padres / Clero Total | 103 |
-| Clero com Biografia & Foto Oficial | 69 (67% de enriquecimento) |
-| Horários de Missa | 275 |
-| Paróquias com Atendimento do Padre | 8 |
-| Paróquias com Horário de Secretaria | 45 (100% de cobertura) |
-| Notícias em Destaque | 5 |
+| Foranias mapeadas | 5 |
+| Padres / diáconos | 103 (69 com foto e biografia/datas oficiais) |
+| Horários de missa (matrizes) | 277 |
+| Horários de missa (capelas) | 186 (total servido em `/api/masses`: 463) |
+| Capelas / comunidades | 147 |
+| Paróquias com expediente da secretaria | 45 |
+| Paróquias com atendimento do padre | 8 |
+| Notícias em destaque | 5 |
 
 ## Screenshots
 
-### Screenshots (Web Output E2E Test)
-**Home Screen**
-![Home Screen](mobile/screenshots/home_full.png?v=42)
+**Home**
+![Home](mobile/screenshots/home_full.png?v=42)
 
-**News Section**
-![News Section](mobile/screenshots/news_section.png?v=42)
+**Notícias**
+![Notícias](mobile/screenshots/news_section.png?v=42)
 
-**Igrejas Screen**
-![Igrejas Screen](mobile/screenshots/churches_full.png?v=42)
+**Igrejas**
+![Igrejas](mobile/screenshots/churches_full.png?v=42)
 
-**Detalhes da Igreja (Forania, Redes Sociais, Atendimento e Capelas)**
+**Detalhes da Igreja**
 ![Detalhes da Igreja](mobile/screenshots/church_details_full.png?v=42)
 
-**Padres Screen**
-![Padres Screen](mobile/screenshots/priests_full.png?v=42)
+**Padres**
+![Padres](mobile/screenshots/priests_full.png?v=42)
 
-**Missas Screen**
-![Missas Screen](mobile/screenshots/masses_full.png?v=42)
+**Missas**
+![Missas](mobile/screenshots/masses_full.png?v=42)
 
-**Missas (Empty State)**
-![Missas (Empty State)](mobile/screenshots/masses_empty.png?v=42)
+**Missas (Capelas)**
+![Missas com capelas](mobile/screenshots/masses_chapels.png?v=42)
 
-**Lembrete de Missa**
-![Lembrete de Missa](mobile/screenshots/masses_lembrete.png?v=42)
+**Modo offline (cache)**
+![Offline](mobile/screenshots/offline_cache.png?v=42)
 
-**Igrejas (Empty State)**
-![Igrejas (Empty State)](mobile/screenshots/churches_empty.png?v=42)
-
-**Padres (Empty State)**
-![Padres (Empty State)](mobile/screenshots/priests_empty.png?v=42)
-
-**Igreja Próxima**
+**Igreja mais próxima**
 ![Igreja Próxima](mobile/screenshots/churches_nearby.png?v=42)
 
-**Igreja Próxima (Permissão Negada)**
+**Igreja mais próxima (permissão negada)**
 ![Igreja Próxima Permissão Negada](mobile/screenshots/churches_nearby_denied.png?v=42)
 
-**Homologação Scraper Aprimorado**
+**Estados vazios e lembrete**
+![Missas vazias](mobile/screenshots/masses_empty.png?v=42)
+![Igrejas vazias](mobile/screenshots/churches_empty.png?v=42)
+![Padres vazios](mobile/screenshots/priests_empty.png?v=42)
+![Lembrete de missa](mobile/screenshots/masses_lembrete.png?v=42)
+
+**Homologação do scraper**
 ![Homologação Scraper](mobile/screenshots/scraper_enhanced_homologation.png?v=42)
 
 ## Licença

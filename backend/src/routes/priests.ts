@@ -20,8 +20,8 @@ router.get('/', (req, res) => {
 
 router.get('/:id', validateId('id'), (req, res) => {
   const priestId = parseInt(String(req.params.id));
-  const { priests, churchesById } = getCatalog();
-  const priest = priests.find(p => p.id === priestId);
+  const { priestsById, churchesById } = getCatalog();
+  const priest = priestsById.get(priestId);
 
   if (!priest) {
     res.status(404).json({

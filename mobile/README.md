@@ -1,109 +1,44 @@
 # Diocese Franca - Mobile App
 
-Aplicativo React Native para consulta de informações da Diocese de Franca.
+App React Native / Expo da Diocese de Franca (SDK 58, TypeScript, React Navigation 7).
 
 ## Funcionalidades
 
-- 📱 **Igrejas**: Listagem e detalhes das paróquias
-- 👨‍⚖️ **Padres**: Informações sobre os sacerdotes
-- 📅 **Horários de Missa**: Consulta de horários por dia da semana
-- 🔍 **Filtros**: Filtrar missas por dia da semana
-
-## Tecnologias
-
-- React Native
-- Expo
-- React Navigation
-- Axios
-
-## Instalação
-
-```bash
-pnpm install
-```
+- Home com notícias, números da diocese, próxima igreja e ações rápidas.
+- Igrejas (busca, filtro por forania, favoritos, "perto de mim") e detalhes (missas, próxima missa, clero, redes sociais, capelas).
+- Padres (filtros, favoritos) e detalhes (bio, datas, contato, paróquia).
+- Missas com faixa de dias, filtro por tipo, próxima missa e lembretes locais.
+- Cache offline stale-while-revalidate, tema claro/escuro e cor litúrgica.
 
 ## Configuração da API
 
-Antes de executar o app, configure a URL da API no arquivo `src/services/api.js`:
+A URL fica em `src/services/api.ts`:
 
-```javascript
-const API_BASE_URL = 'http://localhost:3000'; // URL do backend
-```
+- Web em `localhost`/`127.0.0.1` ou `__DEV__`: `http://localhost:3000`
+- Produção: `https://diocese-franca.antonio-code.duckdns.org`
 
-**Nota**: Para testar no dispositivo físico ou emulador, use o IP da sua máquina em vez de `localhost`.
+Para dispositivo físico/emulador com API local, ajuste `API_BASE_URL` nesse arquivo (`http://SEU_IP:3000` ou `http://10.0.2.2:3000` no emulador Android). O `.env.example` ainda não é lido pelo código.
 
-### Descobrir seu IP local:
-
-**No Windows:**
-```bash
-ipconfig
-# Procure por "IPv4 Address" na seção da sua rede ativa
-```
-
-**No Mac/Linux:**
-```bash
-ifconfig
-# Ou use: hostname -I
-# Procure por um IP no formato 192.168.x.x ou 10.0.x.x
-```
-
-**Configurações por tipo de emulador:**
-- Emulador Android: `http://10.0.2.2:3000`
-- Emulador iOS: `http://localhost:3000` ou o IP da máquina
-- Dispositivo físico: `http://SEU_IP:3000` (ex: `http://192.168.1.100:3000`)
-
-## Executar o app
+## Executar
 
 ```bash
-# Iniciar o servidor de desenvolvimento
-pnpm start
-
-# Executar no Android
-pnpm android
-
-# Executar no iOS (requer macOS)
-pnpm ios
-
-# Executar no navegador
-pnpm web
+pnpm install
+pnpm start      # Expo
+pnpm android    # expo run:android
+pnpm ios        # expo run:ios (macOS)
+pnpm web        # expo start --web
+pnpm typecheck
 ```
 
-## Estrutura do Projeto
+## E2E
 
-```
-mobile/
-├── src/
-│   ├── navigation/      # Configuração de navegação
-│   ├── screens/         # Telas do app
-│   │   ├── HomeScreen.js
-│   │   ├── ChurchesScreen.js
-│   │   ├── ChurchDetailScreen.js
-│   │   ├── PriestsScreen.js
-│   │   ├── PriestDetailScreen.js
-│   │   └── MassesScreen.js
-│   └── services/        # Serviços e API
-│       └── api.js
-├── App.js
-└── package.json
+Com a API em `http://localhost:3000`:
+
+```bash
+pnpm exec expo export -p web
+npx playwright test
 ```
 
-## Telas
+Os testes Playwright em `e2e/` sobem `npx serve dist -p 3001` e regravam os prints em `screenshots/`.
 
-### Início (Home)
-Tela principal com acesso rápido às funcionalidades do app.
-
-### Igrejas (Churches)
-- Lista todas as paróquias da diocese
-- Ao clicar, mostra detalhes completos incluindo:
-  - Endereço e contato
-  - Padre responsável
-  - Horários de missa
-
-### Padres (Priests)
-- Lista todos os sacerdotes
-- Detalhes incluem biografia, contato e paróquia
-
-### Horários de Missa (Masses)
-- Lista todos os horários de missa
-- Filtro por dia da semana
-- Informações da igreja para cada horário
+Veja o [README principal](../README.md) para arquitetura, backend e deploy.

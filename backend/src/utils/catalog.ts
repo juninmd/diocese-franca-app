@@ -34,12 +34,21 @@ export function getCatalog(): Catalog {
   const churches = applyDepara(rawChurches, depara.churches);
   const priests = applyDepara(rawPriests, depara.priests);
   const churchesById = new Map(churches.map((c) => [c.id, c]));
+  const priestsById = new Map(priests.map((p) => [p.id, p]));
+  const priestsByChurch = new Map<number, Priest[]>();
+  priests.forEach((p) => {
+    (p.churchIds || [p.churchId]).forEach((churchId) => {
+      const list = priestsByChurch.get(churchId);
+      if (list) list.push(p);
+      else priestsByChurch.set(churchId, [p]);
+    });
+  });
   const massesByChurch = new Map<number, Mass[]>();
   masses.forEach((m) => {
     const list = massesByChurch.get(m.churchId);
     if (list) list.push(m);
     else massesByChurch.set(m.churchId, [m]);
   });
-  built = { sources, churches, priests, masses, allMasses: [...masses, ...chapelMasses(churches)], churchesById, massesByChurch };
+  built = { sources, churches, priests, masses, allMasses: [...masses, ...chapelMasses(churches)], churchesById, priestsById, priestsByChurch, massesByChurch };
   return built;
 }

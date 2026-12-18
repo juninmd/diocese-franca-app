@@ -26,6 +26,7 @@ router.get('/nearby', validateCoords, noCache, (req, res) => {
   // validateCoords sempre preenche req.coords antes de chegar aqui.
   const { latitude, longitude } = req.coords!;
   const { churches, massesByChurch } = getCatalog();
+  const now = new Date();
 
   const churchesWithDistance = churches
     .filter(hasCoordinates)
@@ -33,7 +34,7 @@ router.get('/nearby', validateCoords, noCache, (req, res) => {
       return {
         ...church,
         distanceKm: Math.round(distanceInKm(latitude, longitude, church.latitude, church.longitude) * 10) / 10,
-        nextMass: findNextMass(massesByChurch.get(church.id) || [])
+        nextMass: findNextMass(massesByChurch.get(church.id) || [], now)
       };
     })
     .sort((a, b) => a.distanceKm - b.distanceKm);
@@ -49,7 +50,7 @@ router.get('/nearby', validateCoords, noCache, (req, res) => {
 
 router.get('/:id', validateId('id'), noCache, (req, res) => {
   const churchId = parseInt(String(req.params.id));
-  const { churchesById, massesByChurch, priests } = getCatalog();
+  const { churchesById, massesByChurch, priestsByChurch } = getCatalog();
   const church = churchesById.get(churchId);
 
   if (!church) {
@@ -63,7 +64,7 @@ router.get('/:id', validateId('id'), noCache, (req, res) => {
 
   const churchMasses = massesByChurch.get(church.id) || [];
   // Equipe da paróquia (sem o bispo, que tem tela própria); o pároco vem primeiro.
-  const clergy = priests.filter(p => (p.churchIds || [p.churchId]).includes(church.id) && p.title !== 'Bispo Diocesano');
+  const clergy = (priestsByChurch.get(church.id) || []).filter(p => p.title !== 'Bispo Diocesano');
   const churchPriest = clergy.find(p => p.title === 'Pároco') || clergy[0];
 
   res.json({

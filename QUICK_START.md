@@ -1,4 +1,4 @@
-# Guia Rápido de Início 🚀
+# Guia Rápido de Início
 
 ## Passo 1: Instalar pnpm
 
@@ -9,100 +9,59 @@ npm install -g pnpm
 ## Passo 2: Iniciar o Backend
 
 ```bash
-# Entre no diretório do backend
 cd backend
-
-# Instale as dependências
 pnpm install
-
-# Inicie o servidor
+pnpm build
 pnpm start
 ```
 
-✅ O servidor estará rodando em `http://localhost:3000`
+O servidor sobe em `http://localhost:3000` (`pnpm dev` usa `tsx watch` para desenvolvimento).
+`PORT`, `NODE_ENV` e `TRUST_PROXY` podem ser exportados no shell; veja `backend/.env.example`.
 
-## Passo 3: Configurar o Mobile
+## Passo 3: Instalar o Mobile
 
 ```bash
-# Em outro terminal, entre no diretório mobile
 cd mobile
-
-# Instale as dependências
 pnpm install
 ```
 
-## Passo 4: Descobrir seu IP (importante!)
+## Passo 4: Configurar a URL da API
 
-### Windows
-```bash
-ipconfig
-```
-Procure por "IPv4 Address" - será algo como `192.168.1.100`
+A URL fica em `mobile/src/services/api.ts`:
 
-### Mac/Linux
-```bash
-ifconfig
-# ou
-hostname -I
-```
-Procure por um IP no formato `192.168.x.x` ou `10.0.x.x`
+- Web em `localhost`/`127.0.0.1` (dev/E2E) e `__DEV__`: `http://localhost:3000`
+- Fora de desenvolvimento: `https://diocese-franca.antonio-code.duckdns.org`
 
-## Passo 5: Configurar a URL da API
+Para usar uma API local em dispositivo físico ou emulador Android, ajuste `API_BASE_URL` nesse arquivo:
 
-Edite o arquivo `mobile/src/services/api.js` e altere a linha 7:
+- Dispositivo físico: `http://SEU_IP_LOCAL:3000` (ex.: `http://192.168.1.100:3000`)
+- Emulador Android: `http://10.0.2.2:3000`
+- Emulador iOS / web local: `http://localhost:3000`
 
-```javascript
-// Substitua pelo seu IP encontrado no passo 4
-const API_BASE_URL = 'http://192.168.1.100:3000'; // Use SEU IP aqui!
-```
+Dica para descobrir seu IP: `hostname -I` (Linux), `ipconfig` (Windows) ou `ifconfig` (macOS).
+O `mobile/.env.example` documenta `API_BASE_URL`, mas o código ainda não lê esse arquivo.
 
-**Dicas por tipo de ambiente:**
-- 📱 Dispositivo físico: Use o IP da sua máquina (ex: `http://192.168.1.100:3000`)
-- 🤖 Emulador Android: Use `http://10.0.2.2:3000`
-- 🍎 Emulador iOS: Use `http://localhost:3000`
-
-## Passo 6: Executar o App
+## Passo 5: Executar o App
 
 ```bash
-# Dentro do diretório mobile
-pnpm start
+cd mobile
+pnpm start      # Expo (use o app Expo Go para escanear o QR code)
+pnpm android    # Android (expo run:android)
+pnpm ios        # iOS (expo run:ios, apenas macOS)
+pnpm web        # navegador
 ```
 
-Um QR code aparecerá no terminal. Use o app Expo Go no seu celular para escanear!
+## Testes e validação
 
-Ou execute diretamente no emulador:
 ```bash
-pnpm android  # Para Android
-pnpm ios      # Para iOS (apenas Mac)
+cd backend && pnpm typecheck && pnpm test && pnpm build
+cd mobile && pnpm typecheck && pnpm exec expo export -p web
 ```
 
-## ✨ Pronto!
+Para os testes E2E (com a API rodando em `http://localhost:3000`):
 
-Agora você pode:
-- 📍 Ver todas as igrejas da diocese
-- 👨‍⚖️ Conhecer os padres
-- 📅 Consultar horários de missa por dia da semana
-
-## 🆘 Problemas Comuns
-
-### Erro de conexão no app
-- Verifique se o backend está rodando
-- Confirme se usou o IP correto no `api.js`
-- Certifique-se que celular e computador estão na mesma rede Wi-Fi
-
-### "Cannot find module"
 ```bash
-# Reinstale as dependências
-pnpm install
-```
-
-### Porta 3000 já em uso
-```bash
-# Mate o processo que está usando a porta
-# Windows
-netstat -ano | findstr :3000
-taskkill /PID <PID> /F
-
-# Mac/Linux
-lsof -ti:3000 | xargs kill
+cd mobile
+npx playwright install chromium
+npx playwright test
 ```
