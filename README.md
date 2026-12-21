@@ -75,7 +75,7 @@ diocese-franca-app/
 │   ├── screenshots/              # prints gerados/atualizados pelos E2E
 │   ├── app.json
 │   └── package.json
-├── .github/workflows/            # typecheck, validate, security, sast, docker, pages, android-apk
+├── .github/workflows/            # typecheck, validate, security, sast, comments-scan, docker, pages, android-apk
 └── README.md / QUICK_START.md / AGENTS.md
 ```
 
@@ -161,8 +161,9 @@ Não há linter configurado no repositório (nenhum script `lint` em `backend/` 
 |----------|---------|-------------|
 | `typecheck.yml` | PR e push em `master` | Backend: `pnpm typecheck`, `pnpm test`, `pnpm build`. Mobile: `pnpm typecheck` |
 | `validate.yml` | PR e push em `main`/`master` | Reusable `juninmd/base-actions/.github/workflows/reusable-validate.yml@main` |
-| `security.yml` | push em `main`/`master` | Reusable `reusable-security-scan.yml` (Gitleaks) |
-| `sast.yml` | push em `main`/`master` e manual | Reusable `reusable-sast.yml` (Semgrep, não bloqueante neste ciclo) |
+| `security.yml` | push em `main`/`master` e manual | Reusable `reusable-security-scan.yml` (Gitleaks + TruffleHog; falso positivo de bundle antigo em `.gitleaksignore`) |
+| `sast.yml` | push em `main`/`master` e manual | Reusable `reusable-sast.yml` (TruffleHog, Trivy, Semgrep, zizmor) |
+| `comments-scan.yml` | comentários, issues e reviews de PR e manual | Reusable `reusable-comments-scan.yml` (segredos em comentários) |
 | `docker.yml` | push/PR em `backend/**` e manual | Build (e push no master) da imagem da API |
 | `pages.yml` | push em `mobile/**` no `master` e manual | Build web + deploy no GitHub Pages |
 | `android-apk.yml` | push/PR em `mobile/**` e manual | Prebuild + APK release; publica link fixo só no master |

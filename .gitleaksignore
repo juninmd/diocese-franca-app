@@ -1,0 +1,7 @@
+# Falsos positivos em bundles web gerados (mapa de nomes de ícones do Material Icons
+# contém "password"/"form-textbox-password") num commit antigo da branch
+# claude-pr-assets, fora do historico do master.
+db130870d5f6a52eac8e6bfb4c025790ef49153c:deps-20261216/antes/_expo/static/js/web/index-1ff4726b40dcbaf2eebd3da9b6646c86.js:juninmd-hardcoded-password:443
+db130870d5f6a52eac8e6bfb4c025790ef49153c:deps-20261216/antes/_expo/static/js/web/index-1ff4726b40dcbaf2eebd3da9b6646c86.js:juninmd-hardcoded-password:446
+db130870d5f6a52eac8e6bfb4c025790ef49153c:deps-20261216/depois/_expo/static/js/web/index-b4e2ec759c94bb578d12f8c26e3cb651.js:juninmd-hardcoded-password:444
+db130870d5f6a52eac8e6bfb4c025790ef49153c:deps-20261216/depois/_expo/static/js/web/index-b4e2ec759c94bb578d12f8c26e3cb651.js:juninmd-hardcoded-password:447
