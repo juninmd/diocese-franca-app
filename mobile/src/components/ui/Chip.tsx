@@ -47,6 +47,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   text: { fontSize: 14, fontWeight: '600', color: colors.ink },
   textActive: { color: colors.onPrimary },
-  pill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.sm },
+  // Texto longo quebra linha dentro da etiqueta em vez de sair do cartão.
+  pill: { alignSelf: 'flex-start', flexShrink: 1, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.sm },
   pillText: { fontSize: 12, fontWeight: '600' },
 });
