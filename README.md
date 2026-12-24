@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="mobile/assets/logo.svg" alt="Logotipo do app: vitral em arco nas cores do ano litúrgico, com uma cruz no centro" width="112" />
-</p>
-
 # Diocese de Franca - App
 
 <div align="center">
