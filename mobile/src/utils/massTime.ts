@@ -1,25 +1,42 @@
 import type { Mass, NextMass } from '../types';
 
+type NextMassWhen = Pick<NextMass, 'startsInMinutes' | 'time'>;
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+const DAY_MINUTES = 24 * 60;
+
+// Dias de calendário até a missa (0 = hoje). Contar blocos de 24h erra o dia: na sexta de manhã,
+// a missa de domingo à noite está a 60h, mas é "em 2 dias", não 3.
+function daysUntil({ startsInMinutes, time }: NextMassWhen): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return Math.ceil((startsInMinutes - (hours * 60 + minutes)) / DAY_MINUTES);
+}
+
 /**
- * Formata o resultado de `findNextMass` (backend) em um texto amigável,
- * ex.: "Domingo às 09:00 (em 2 dias)".
+ * Formata a próxima missa em um texto amigável, ex.: "Domingo às 09:00 (em 2 dias)",
+ * "Domingo às 09:00 (amanhã)" ou "Domingo às 19:00 (em 1h30)".
  */
-export const formatNextMass = (nextMass: Pick<NextMass, 'startsInMinutes' | 'dayOfWeek' | 'time'> | null | undefined): string | null => {
+export const formatNextMass = (nextMass: (NextMassWhen & Pick<NextMass, 'dayOfWeek'>) | null | undefined): string | null => {
   if (!nextMass) return null;
 
-  const minutes = nextMass.startsInMinutes;
-  let when;
-  if (minutes < 60) {
-    when = `em ${Math.max(minutes, 0)} min`;
-  } else if (minutes < 24 * 60) {
-    when = `em ${Math.round(minutes / 60)}h`;
-  } else {
-    const days = Math.round(minutes / (24 * 60));
-    when = `em ${days} dia${days > 1 ? 's' : ''}`;
-  }
+  const minutes = Math.max(nextMass.startsInMinutes, 0);
+  const days = daysUntil(nextMass);
+  let when = `em ${days} dias`;
+  if (days === 1) when = 'amanhã';
+  else if (days < 1 && minutes < 60) when = `em ${minutes} min`;
+  else if (days < 1) when = `em ${Math.floor(minutes / 60)}h${minutes % 60 ? pad(minutes % 60) : ''}`;
 
   return `${nextMass.dayOfWeek} às ${nextMass.time} (${when})`;
 };
+
+/** Contagem regressiva do anel da Home: "15 min", "1:30 horas", "1 dia", "2 dias". */
+export function massCountdown(nextMass: NextMassWhen): { value: string; unit: string } {
+  const minutes = Math.max(nextMass.startsInMinutes, 0);
+  if (minutes < 60) return { value: String(minutes), unit: 'min' };
+  if (minutes < DAY_MINUTES) return { value: `${Math.floor(minutes / 60)}:${pad(minutes % 60)}`, unit: 'horas' };
+  const days = daysUntil(nextMass);
+  return { value: String(days), unit: days === 1 ? 'dia' : 'dias' };
+}
 
 /**
  * Formata uma distância em km em um texto curto (ex.: "800 m" ou "3.2 km").
@@ -60,8 +77,6 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
   }
   return formatter;
 }
-
-const pad = (n: number): string => String(n).padStart(2, '0');
 
 // Relógio de Franca/SP (os horários das missas são de lá); cai para o relógio do aparelho se o Intl falhar.
 export function dioceseClock(now: Date = new Date(), timeZone: string = DIOCESE_TIMEZONE): DioceseClock {

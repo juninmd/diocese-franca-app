@@ -2,7 +2,6 @@ import { openExternalUrl } from '../../utils/openExternalUrl';
 import { scheduleReminder } from '../../services/ReminderService';
 import { everyDay, nextReminder } from '../../utils/reminderTime';
 import { useToast } from '../../context/ToastContext';
-import { formatNextMass } from '../../utils/massTime';
 import type { ReminderInput } from '../../services/ReminderService';
 import type { Church, NextMass } from '../../types';
 
@@ -32,15 +31,16 @@ export function useChurchActions(church: ActionChurch | null) {
         seconds: when.seconds,
       }, `Lembrete de visita configurado para ${when.label}!`);
     },
-    // Avisa 30 min antes da próxima missa (mínimo de 5s).
+    // Avisa 30 min antes da próxima missa, contando a partir do toque (a tela pode estar aberta há horas).
     remindMass: () => {
       // Só é exibido quando há próxima missa (NextMassCard).
       if (!church?.nextMass) return Promise.resolve();
+      const when = nextReminder([church.nextMass], 30)!;
       return remind({
         title: 'Lembrete de Missa',
-        body: `${church.name}: ${formatNextMass(church.nextMass)}`,
-        seconds: Math.max(5, church.nextMass.startsInMinutes * 60 - 30 * 60),
-      }, 'Lembrete de missa configurado!');
+        body: `${church.name}: missa às ${church.nextMass.time}`,
+        seconds: when.seconds,
+      }, `Vamos avisar ${when.label} (30 min antes da missa).`);
     },
   };
 }
