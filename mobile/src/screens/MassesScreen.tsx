@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { View, ScrollView, RefreshControl, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMasses } from '../hooks/useData';
+import { useChurches, useMasses } from '../hooks/useData';
 import { scheduleReminder } from '../services/ReminderService';
 import { nextReminder } from '../utils/reminderTime';
-import { dioceseClock, DIOCESE_TIMEZONE } from '../utils/massTime';
+import { computeNextMass, dioceseClock, DIOCESE_TIMEZONE } from '../utils/massTime';
 import { useToast } from '../context/ToastContext';
 import { ListSkeleton } from '../components/Skeleton';
 import { Text, EmptyState, FadeIn, IconButton } from '../components/ui';
@@ -13,6 +13,9 @@ import { useSearch } from '../context/SearchContext';
 import { DayStrip } from '../components/masses/DayStrip';
 import { MassRow } from '../components/masses/MassRow';
 import { TypeFilter } from '../components/masses/TypeFilter';
+import { CityFilter } from '../components/masses/CityFilter';
+import { citiesWithMass, cityByChurch, filterByCity } from '../components/masses/massCity';
+import { useMassCity } from '../components/masses/useMassCity';
 import { DAY_NAMES, weekDays, dayTitle, groupByDay, findNextMassId } from '../components/masses/massUtils';
 import { colors, space } from '../theme';
 import type { RootTabScreenProps } from '../navigation/types';
@@ -29,12 +32,19 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
   const clock = dioceseClock();
   const today = DAY_NAMES[clock.day];
   const resource = useMasses();
-  const masses = resource.data || EMPTY;
+  const allMasses = resource.data || EMPTY;
+  const churches = useChurches();
+  const chosen = useMassCity();
+  const cityOf = useMemo(() => cityByChurch(churches.data), [churches.data]);
+  const cities = useMemo(() => citiesWithMass(allMasses, cityOf, chosen.saved), [allMasses, cityOf, chosen.saved]);
+  // Uma cidade salva que saiu do catálogo não pode esconder todas as missas.
+  const city = chosen.city && cities.includes(chosen.city) ? chosen.city : null;
+  const masses = useMemo(() => filterByCity(allMasses, cityOf, city), [allMasses, cityOf, city]);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string>(route?.params?.day || today);
   const [massType, setMassType] = useState('all');
   const [reminders, setReminders] = useState<Record<number, boolean>>({});
-  const error = resource.error && masses.length === 0 ? ERROR_MSG : null;
+  const error = resource.error && allMasses.length === 0 ? ERROR_MSG : null;
 
   useEffect(() => { const day = route?.params?.day; if (day) setSelectedDay(day); }, [route?.params?.day]);
 
@@ -69,6 +79,7 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
   const clearFilters = () => {
     setSelectedDay('all');
     setMassType('all');
+    chosen.choose(null);
     toast.success('Filtros limpos! Veja todos os horários.');
   };
 
@@ -77,13 +88,25 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
   const types = useMemo(() => [...new Set(masses.map((m) => m.type))], [masses]);
   const nextId = useMemo(() => findNextMassId(masses), [masses]);
   const nowHHMM = clock.hhmm;
-  const hasFilters = selectedDay !== 'all' || massType !== 'all';
+  const hasFilters = selectedDay !== 'all' || massType !== 'all' || city !== null;
+  // Cidade pequena não tem missa todo dia: em vez de uma tela vazia, aponta a próxima.
+  const nextInCity = city && sections.length === 0 ? computeNextMass(masses.filter((m) => massType === 'all' || m.type === massType)) : null;
   const openChurch = (churchId: number) => navigation.navigate('Churches', { screen: 'ChurchDetail', params: { churchId } });
 
   const renderBody = () => {
     if (resource.loading && !refreshing) return <ListSkeleton count={5} type="mass" />;
     if (error) {
       return <EmptyState icon="alert-circle-outline" message={error} actionLabel="Tentar Novamente" onAction={() => resource.reload()} />;
+    }
+    if (city && nextInCity) {
+      return (
+        <EmptyState
+          icon="calendar-outline"
+          message={`Puxa, não há missa cadastrada em ${city} ${selectedDay === today ? 'hoje' : 'nesse dia'}. A próxima é ${nextInCity.dayOfWeek === today && nextInCity.startsInMinutes < 24 * 60 ? 'hoje' : nextInCity.dayOfWeek.toLowerCase()}, às ${nextInCity.time}.`}
+          actionLabel={`Ver ${nextInCity.dayOfWeek.toLowerCase()}`}
+          onAction={() => setSelectedDay(nextInCity.dayOfWeek)}
+        />
+      );
     }
     if (sections.length === 0) {
       return (
@@ -118,14 +141,15 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
     >
       <View style={styles.titleRow}>
         <View style={styles.titleBox}>
-          <Text variant="overline">Toda a diocese</Text>
+          <Text variant="overline">{city || 'Toda a diocese'}</Text>
           <Text variant="display">Horários de missa</Text>
           <Text variant="body" style={{ color: colors.muted }}>
-            {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: DIOCESE_TIMEZONE })} · toda a diocese
+            {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: DIOCESE_TIMEZONE })} · {city || 'toda a diocese'}
           </Text>
         </View>
         <IconButton icon="search" label="Busca universal" onPress={search.open} />
       </View>
+      <CityFilter cities={cities} selected={city} onSelect={chosen.choose} />
       <DayStrip days={weekDays()} selected={selectedDay} onSelect={setSelectedDay} />
       <TypeFilter
         types={types}
