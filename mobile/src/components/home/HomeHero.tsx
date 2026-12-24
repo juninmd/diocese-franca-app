@@ -39,7 +39,7 @@ export function HomeHero({ topInset, onRefresh, onSearch, nearest, onFind, onOpe
       </FadeIn>
       <FadeIn index={1} style={styles.season}>
         <Pulse color={season.dark} size={10} />
-        <Text style={styles.seasonText}>{season.name} · a cor do app acompanha a liturgia</Text>
+        <Text style={styles.seasonText}>{season.name} · a cor do app segue a liturgia</Text>
       </FadeIn>
       <FadeIn index={2}>
         <NearestChurchCard church={nearest.church} loading={nearest.loading} error={nearest.error} onFind={onFind} onOpen={onOpen} />
