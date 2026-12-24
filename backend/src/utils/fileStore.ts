@@ -54,16 +54,16 @@ export const writeJson = (file: string, data: unknown): void => {
   fs.renameSync(tmp, target);
 };
 
+interface SanityOptions {
+  minRatio?: number;
+  log?: Pick<Console, 'warn'>;
+}
+
 /**
- * Só substitui o arquivo quando o novo conjunto parece íntegro: não vazio e sem
- * encolher além de `minRatio` do anterior (site fora do ar / layout alterado).
- * Retorna true se gravou.
+ * O novo conjunto parece íntegro? Não vazio e sem encolher além de `minRatio` do
+ * arquivo atual (site fora do ar / layout alterado).
  */
-export const writeIfSane = (
-  file: string,
-  data: readonly unknown[],
-  { minRatio = 0.6, log = console }: { minRatio?: number; log?: Pick<Console, 'warn'> } = {}
-): boolean => {
+export const isSane = (file: string, data: readonly unknown[], { minRatio = 0.6, log = console }: SanityOptions = {}): boolean => {
   const previous = readJson<unknown[]>(file, []);
   if (!data.length) {
     log.warn(`${file}: 0 registros, mantendo o arquivo atual.`);
@@ -73,6 +73,12 @@ export const writeIfSane = (
     log.warn(`${file}: ${data.length} registros contra ${previous.length} atuais (< ${minRatio * 100}%), mantendo o arquivo atual.`);
     return false;
   }
+  return true;
+};
+
+/** Só substitui o arquivo quando o novo conjunto passa em `isSane`. Retorna true se gravou. */
+export const writeIfSane = (file: string, data: readonly unknown[], options: SanityOptions = {}): boolean => {
+  if (!isSane(file, data, options)) return false;
   writeJson(file, data);
   return true;
 };
