@@ -44,6 +44,7 @@ E2E specs include `offline_cache.spec.ts`, `foranias_and_clergy.spec.ts`, and `s
 - The next mass is computed on the device (`utils/massTime.computeNextMass`). The backend `utils/nextMass` uses America/Sao_Paulo.
 - Notifications: always `await Notifications.requestPermissionsAsync()` before `scheduleNotificationAsync()`.
 - Theme tokens are in `mobile/src/theme/index.ts` ("Vitral Vivo"). Light and dark follow the system. `colors.primary` follows the liturgical color (`theme/liturgy.ts`); both are resolved at app start. Text on `primary` uses `colors.onPrimary`; dark heroes use `colors.hero*`. Fonts: Fraunces (titles), Manrope (UI).
+- App icon: `mobile/assets/logo.svg` is the source of `icon.png`, `adaptive-icon.png`, `splash-icon.png` and `favicon.png`. `notification-icon.svg`/`.png` must stay white on transparent, because Android paints the status bar icon from its alpha channel.
 - Motion: use `FadeIn`, `PressableScale`, `Pop`, `Pulse` from `components/ui/Motion.tsx`; they respect reduced motion via `hooks/useReduceMotion`. Universal search: `useSearch().open()`.
 - Empty and error states use a warm tone ("Puxa, ..."). Use `activeOpacity={0.8}` on list and detail touches.
 - Playwright locators use regex (`getByText(/Diocese de Franca/i)`), because React Native Web breaks multi-line text.
