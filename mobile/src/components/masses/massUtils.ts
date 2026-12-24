@@ -46,3 +46,8 @@ export function findNextMassId(masses: Mass[], now: Date = new Date()): number |
     .sort((a, b) => a.time.localeCompare(b.time));
   return upcoming.length ? upcoming[0].id : null;
 }
+
+// Separa as missas de hoje que já começaram das que ainda dão tempo ("HH:MM" no relógio de Franca/SP).
+export function splitPast<M extends Mass>(list: M[], hhmm: string): { past: M[]; upcoming: M[] } {
+  return { past: list.filter((m) => m.time < hhmm), upcoming: list.filter((m) => m.time >= hhmm) };
+}

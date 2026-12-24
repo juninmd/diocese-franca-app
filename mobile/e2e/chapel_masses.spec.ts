@@ -15,6 +15,9 @@ test('aba Missas mostra missas de capelas com a paróquia', async ({ page, reque
   await expect(page.getByText(/Diocese de Franca/i).first()).toBeVisible({ timeout: 15000 });
   await page.getByText(/Missas/i).first().click({ force: true });
   await page.waitForTimeout(2000);
+  // A primeira missa de capela pode já ter passado hoje: abre as recolhidas.
+  const past = page.getByRole('button', { name: /que já pass/ });
+  if (await past.count()) await past.click();
   // Lista virtualizada: rola até a missa da capela aparecer.
   const row = page.getByText(chapelMass.chapel.name, { exact: true }).first();
   for (let i = 0; i < 60 && !(await row.isVisible()); i += 1) {
