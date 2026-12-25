@@ -12,29 +12,29 @@ Diocese of Franca app: a REST API (`backend/`) that scrapes https://diocesefranc
 
 ```bash
 # API (from backend/)
-pnpm install && pnpm build && pnpm start   # PORT, default 3000
-pnpm dev                                   # tsx watch
-pnpm typecheck                             # CI gate
-pnpm test                                  # Jest: 140 tests in 17 suites, includes data/ JSON integrity
-pnpm scrape                                # needs network; rewrites backend/data/*.json
-pnpm sync:diocese                          # needs network; rewrites backend/data/*.json
+pnpm install && pnpm dev                   # tsx watch on PORT, default 3000
+pnpm typecheck && pnpm test && pnpm build  # CI gate; the tests also check data/ integrity
+pnpm scrape                                # needs network; rewrites backend/data/*.json (sync:diocese skips news)
 
 # App (from mobile/)
-pnpm install && pnpm start
-pnpm typecheck                             # CI gate
+pnpm install && pnpm web                   # localhost web talks to http://localhost:3000
+pnpm typecheck                             # CI gate; run the web export too, CI only builds it after merge
 
-# E2E (from mobile/; needs the API on :3000 with real data)
-npx expo export -p web && npx playwright test   # serves dist on :3001; rewrites mobile/screenshots/
+# E2E (from mobile/; CI does not run it, so run it before a UI PR)
+pnpm exec expo export -p web && npx playwright test   # needs the API on :3000; serves dist on :3001
+git checkout -- screenshots                # the specs rewrite tracked prints; keep only the ones you meant
 ```
 
-E2E specs include `offline_cache.spec.ts`, `foranias_and_clergy.spec.ts`, and `scraper_enhanced.spec.ts`.
+The unit tests in `mobile/src/**/__tests__` have no runner in `mobile/` yet. Run them with the Jest from `backend/`.
 
 ## Structure
 
-- `backend/src/routes/`: API routes. `backend/src/utils/`: one responsibility per module (`fileStore`, `catalog`, `geocode`, `chapelParser`, `nextMass`). `backend/src/middleware/cache.ts`. `backend/src/scraper.ts`.
+- `backend/src/routes/`: API routes. `backend/src/index.ts`: app, rate limit, `/api/health`. `backend/src/utils/`: one responsibility per module (`fileStore`, `catalog`, `geocode`, `chapelParser`, `nextMass`). `backend/src/middleware/cache.ts`. `backend/src/scraper.ts`.
 - `backend/src/types.ts`: API domain types. `backend/data/`: scraped JSON, plus the manual `depara.json` and the `addressCoords.json` cache.
 - `mobile/src/`: components, hooks (`useData.ts`), services (`api.ts`, `cache.ts`), theme, context (`SearchContext.tsx`), navigation (`navigation/types.ts`), domain types (`types.ts`).
-- `mobile/e2e/`: Playwright specs (run against the exported web build). `backend/tests/`: Jest unit/integration tests.
+- `mobile/src/screens/MassesScreen.tsx` with `components/masses/`: filters and grouping are pure functions in `massUtils.ts`.
+- `mobile/e2e/`: Playwright specs against the exported web build and real API data. `backend/tests/`: Jest.
+- `docs/deploy.md`: what each merge publishes, workflows. `backend/README.md`: endpoints and data shapes.
 
 ## Conventions
 
@@ -55,10 +55,12 @@ E2E specs include `offline_cache.spec.ts`, `foranias_and_clergy.spec.ts`, and `s
 
 - The scraper never overwrites a JSON file with an empty or much smaller result (`utils/fileStore.writeIfSane`). It keeps priest ids, because app favorites depend on them.
 - Manual data fixes go in `backend/data/depara.json`; the scraper does not overwrite it.
-- `mobile/.env.example` documents `API_BASE_URL`, but the code does not read it yet. The URL lives in `mobile/src/services/api.ts`.
-- Deploy: the API image is `ghcr.io/juninmd/diocese-franca-api` (`backend/Dockerfile`, `docker.yml`, pushes only from master). Manifests are in `juninmd/app-charts/diocese-franca` (ArgoCD). Outside dev the app uses `https://diocese-franca.antonio-code.duckdns.org`; web on localhost uses `http://localhost:3000`.
-- Android APK: `android-apk.yml` (expo prebuild, then `gradlew assembleRelease`) publishes the fixed link `releases/download/apk-latest/diocese-franca.apk` on master/dispatch; PRs only validate/build and upload the artifact.
-- CI: `typecheck.yml` runs backend typecheck, test, and build, and mobile typecheck. `validate.yml`, `security.yml` and `sast.yml` call reusable workflows from `juninmd/base-actions` (validation, Gitleaks and Semgrep). `release-drafter.yml` only updates the draft release; `docker.yml`, `pages.yml` and `android-apk.yml` build/deploy their targets.
+- `mobile/.env.example` documents `API_BASE_URL`, but the code does not read it yet (issue 90). The URL lives in `mobile/src/services/api.ts`.
+- A push to `master` that touches `mobile/**` publishes GitHub Pages and the APK (`apk-latest`); `backend/**` publishes the API image. There is no staging. Manifests live in `juninmd/app-charts/diocese-franca` (ArgoCD).
+- The web build is served under `/diocese-franca-app/` (`experiments.baseUrl` in `app.json`). A plain static server at the root answers 404 for the bundle and the page stays blank.
+- Outside dev the app uses `https://diocese-franca.antonio-code.duckdns.org`; web on localhost uses `http://localhost:3000`.
+- `catalogUpdatedAt` in `/api/health` is the file mtime, so in the container it is the image build date, not the scrape date. Do not show it to users as "atualizado em".
+- Mass times are Franca local time. Use `dioceseClock()` instead of `new Date().getHours()`, and fix the clock in tests (`page.clock.setFixedTime`).
 - Playwright output (`test-results/`) is generated and gitignored.
 
 ## Do not
