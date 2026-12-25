@@ -2,7 +2,7 @@ import React from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text, Button, ProgressRing } from '../ui';
 import { colors, radius } from '../../theme';
-import { formatNextMass, formatDistance } from '../../utils/massTime';
+import { formatNextMass, formatDistance, massCountdown } from '../../utils/massTime';
 import type { NearbyChurch } from '../../types';
 
 const WINDOW = 180; // o anel enche nas últimas 3h antes da missa
@@ -14,12 +14,6 @@ export interface NearestState {
   error: string | null;
 }
 
-function countdown(minutes: number) {
-  if (minutes < 60) return { value: String(Math.max(minutes, 0)), unit: 'min' };
-  if (minutes < 24 * 60) return { value: String(Math.round(minutes / 60)), unit: 'horas' };
-  return { value: String(Math.round(minutes / 1440)), unit: 'dias' };
-}
-
 // Destaque "Agora": igreja mais próxima + contagem regressiva para a próxima missa.
 interface NearestChurchCardProps extends NearestState {
   onFind: () => void;
@@ -28,7 +22,7 @@ interface NearestChurchCardProps extends NearestState {
 
 export function NearestChurchCard({ church, loading, error, onFind, onOpen }: NearestChurchCardProps) {
   const next = church?.nextMass;
-  const left = next ? countdown(next.startsInMinutes) : null;
+  const left = next ? massCountdown(next) : null;
   return (
     <View style={styles.card}>
       {loading ? (
