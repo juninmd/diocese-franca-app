@@ -1,7 +1,7 @@
 import { fetchHtml } from './utils/http';
 import { parseNews, ORIGIN } from './utils/newsParser';
 import { scrapeCatalogData, type CrawlOptions } from './utils/catalogBuilder';
-import { writeIfSane } from './utils/fileStore';
+import { isSane, writeIfSane, writeJson } from './utils/fileStore';
 import type { Logger, NewsItem, ScrapedCatalog } from './types';
 
 /** Notícias da home do site; só substitui news.json se vier ao menos uma matéria. */
@@ -20,10 +20,10 @@ export const scrapeNews = async ({ log = console }: { log?: Logger } = {}): Prom
 export const scrapeCatalog = async ({ log = console, ...options }: CrawlOptions = {}): Promise<ScrapedCatalog> => {
   const catalog = await scrapeCatalogData({ log, ...options });
   const { churches, priests, masses } = catalog;
-  // Missas e padres dependem das paróquias: grava tudo ou nada.
-  const ok = writeIfSane('churches.json', churches, { log })
-    && writeIfSane('masses.json', masses, { log })
-    && writeIfSane('priests.json', priests, { log });
+  // Missas e padres dependem das paróquias: valida os três antes de gravar qualquer um.
+  const files: [string, unknown[]][] = [['churches.json', churches], ['masses.json', masses], ['priests.json', priests]];
+  const ok = files.every(([file, data]) => isSane(file, data, { log }));
+  if (ok) files.forEach(([file, data]) => writeJson(file, data));
   if (ok) log.log(`Catálogo: ${churches.length} paróquias, ${priests.length} padres/diáconos, ${masses.length} missas.`);
   else log.warn('Catálogo não atualizado; mantendo os arquivos atuais.');
   return catalog;
