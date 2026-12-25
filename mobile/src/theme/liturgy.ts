@@ -33,20 +33,37 @@ export function adventStart(year: number): Date {
 // Batismo do Senhor: domingo após 6 de janeiro (no Brasil, segunda se a Epifania cair em 7 ou 8).
 function baptismOfTheLord(year: number): Date {
   const jan6 = at(year, 0, 6);
-  const toSunday = (7 - jan6.getDay()) % 7 || 7;
-  return addDays(jan6, toSunday);
+  const sunday = addDays(jan6, 7 - jan6.getDay());
+  return sunday.getDate() <= 8 ? addDays(sunday, 1) : sunday;
 }
 
+const WHITE = { light: '#86621A', dark: '#E6C477', tint: '#F5EBD3', tintDark: '#302818' } as const;
+const VIOLET = { light: '#5B3A8C', dark: '#C2A8EE', tint: '#ECE5F5', tintDark: '#2A2236' } as const;
+const RED = { light: '#A3202F', dark: '#F28B95', tint: '#F6E0E1', tintDark: '#3A1D21' } as const;
+const GREEN = { light: '#2F6B4F', dark: '#7CC9A0', tint: '#E3EEE6', tintDark: '#1C2E25' } as const;
+
 export const SEASONS = {
-  advent: { key: 'advent', name: 'Advento', light: '#5B3A8C', dark: '#C2A8EE', tint: '#ECE5F5', tintDark: '#2A2236' },
-  christmas: { key: 'christmas', name: 'Tempo do Natal', light: '#86621A', dark: '#E6C477', tint: '#F5EBD3', tintDark: '#302818' },
-  lent: { key: 'lent', name: 'Quaresma', light: '#5B3A8C', dark: '#C2A8EE', tint: '#ECE5F5', tintDark: '#2A2236' },
-  easter: { key: 'easter', name: 'Tempo Pascal', light: '#86621A', dark: '#E6C477', tint: '#F5EBD3', tintDark: '#302818' },
-  pentecost: { key: 'pentecost', name: 'Pentecostes', light: '#A3202F', dark: '#F28B95', tint: '#F6E0E1', tintDark: '#3A1D21' },
-  ordinary: { key: 'ordinary', name: 'Tempo Comum', light: '#2F6B4F', dark: '#7CC9A0', tint: '#E3EEE6', tintDark: '#1C2E25' },
+  advent: { key: 'advent', name: 'Advento', ...VIOLET },
+  christmas: { key: 'christmas', name: 'Tempo do Natal', ...WHITE },
+  lent: { key: 'lent', name: 'Quaresma', ...VIOLET },
+  palmSunday: { key: 'palmSunday', name: 'Domingo de Ramos', ...RED },
+  holyWeek: { key: 'holyWeek', name: 'Semana Santa', ...VIOLET },
+  holyThursday: { key: 'holyThursday', name: 'Quinta-feira Santa', ...WHITE },
+  goodFriday: { key: 'goodFriday', name: 'Sexta-feira Santa', ...RED },
+  holySaturday: { key: 'holySaturday', name: 'Sábado Santo', ...WHITE },
+  easter: { key: 'easter', name: 'Tempo Pascal', ...WHITE },
+  pentecost: { key: 'pentecost', name: 'Pentecostes', ...RED },
+  ordinary: { key: 'ordinary', name: 'Tempo Comum', ...GREEN },
 } as const;
 
 export type LiturgicalSeason = (typeof SEASONS)[keyof typeof SEASONS];
+
+// Semana Santa por dia da semana. A Quaresma vai até a Missa da Ceia do Senhor, na quinta à noite,
+// e o Tempo Pascal só começa na Vigília: sexta e sábado não são nem um nem outro.
+const HOLY_WEEK: readonly LiturgicalSeason[] = [
+  SEASONS.palmSunday, SEASONS.holyWeek, SEASONS.holyWeek, SEASONS.holyWeek,
+  SEASONS.holyThursday, SEASONS.goodFriday, SEASONS.holySaturday,
+];
 
 export function getLiturgicalSeason(now: Date = new Date()): LiturgicalSeason {
   const today = at(now.getFullYear(), now.getMonth(), now.getDate());
@@ -56,8 +73,9 @@ export function getLiturgicalSeason(now: Date = new Date()): LiturgicalSeason {
   const ashWednesday = addDays(easter, -46);
   if (today >= adventStart(y) && today < at(y, 11, 25)) return SEASONS.advent;
   if (today >= at(y, 11, 25) || today <= baptismOfTheLord(y)) return SEASONS.christmas;
-  if (today >= ashWednesday && today < addDays(easter, -3)) return SEASONS.lent;
+  if (today >= ashWednesday && today < addDays(easter, -7)) return SEASONS.lent;
+  if (today >= addDays(easter, -7) && today < easter) return HOLY_WEEK[today.getDay()];
   if (today.getTime() === pentecost.getTime()) return SEASONS.pentecost;
-  if (today >= addDays(easter, -3) && today < pentecost) return SEASONS.easter;
+  if (today >= easter && today < pentecost) return SEASONS.easter;
   return SEASONS.ordinary;
 }
