@@ -17,7 +17,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npx serve dist -p 3001',
+    command: 'node e2e/server.mjs',
     port: 3001,
     reuseExistingServer: true,
   },

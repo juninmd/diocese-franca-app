@@ -39,6 +39,6 @@ pnpm exec expo export -p web
 npx playwright test
 ```
 
-Os testes Playwright em `e2e/` sobem `npx serve dist -p 3001` e regravam os prints em `screenshots/`.
+Os testes Playwright em `e2e/` sobem o build web na porta 3001 (`e2e/server.mjs`) e regravam os prints em `screenshots/`.
 
 Veja o [README principal](../README.md) para arquitetura, backend e deploy.
