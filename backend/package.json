@@ -54,9 +54,31 @@
         {
           "tsconfig": "tsconfig.test.json"
         }
+      ],
+      "^.+\\.js$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "allowJs": true,
+            "module": "commonjs",
+            "target": "es2022",
+            "ignoreDeprecations": "6.0"
+          },
+          "diagnostics": false
+        }
       ]
     },
-    "verbose": true
+    "verbose": true,
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.*/)?(entities|parse5)/)"
+    ]
+  },
+  "pnpm": {
+    "overrides": {
+      "glob@>=10.0.0 <14.0.6": ">=14.0.6 <15.0.0",
+      "minimatch@>=9.0.0 <11.0.8": ">=11.0.8 <12.0.0",
+      "parse5@7": ">=8.1.1 <9.0.0"
+    }
   },
   "packageManager": "pnpm@10.34.5"
 }
