@@ -7,11 +7,10 @@ import { nextReminder } from '../utils/reminderTime';
 import { dioceseClock, DIOCESE_TIMEZONE } from '../utils/massTime';
 import { useToast } from '../context/ToastContext';
 import { ListSkeleton } from '../components/Skeleton';
-import { Text, EmptyState, FadeIn, IconButton } from '../components/ui';
-import { NowLine } from '../components/masses/NowLine';
+import { Text, EmptyState, IconButton } from '../components/ui';
 import { useSearch } from '../context/SearchContext';
 import { DayStrip } from '../components/masses/DayStrip';
-import { MassRow } from '../components/masses/MassRow';
+import { MassRows } from '../components/masses/MassRows';
 import { TypeFilter } from '../components/masses/TypeFilter';
 import { DAY_NAMES, weekDays, dayTitle, groupByDay, findNextMassId } from '../components/masses/massUtils';
 import { colors, space } from '../theme';
@@ -99,12 +98,7 @@ export default function MassesScreen({ navigation, route }: RootTabScreenProps<'
           <Text variant="title">{dayTitle(day)}</Text>
           <Text variant="caption">{data.length} {data.length === 1 ? 'missa' : 'missas'}</Text>
         </View>
-        {data.map((item, i) => (
-          <FadeIn key={item.id} index={i} style={styles.item}>
-            {item.id === nextId ? <NowLine /> : null}
-            <MassRow item={item} isNext={item.id === nextId} past={day === today && item.time < nowHHMM} reminderSet={!!reminders[item.id]} onOpenChurch={openChurch} onRemind={remind} />
-          </FadeIn>
-        ))}
+        <MassRows items={data} isToday={day === today} now={nowHHMM} nextId={nextId} reminders={reminders} onOpenChurch={openChurch} onRemind={remind} />
       </View>
     ));
   };
@@ -144,7 +138,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.xl, paddingBottom: 110, gap: 18 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   titleBox: { flex: 1, gap: space.xs },
-  item: { gap: 10 },
   list: { gap: 10 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
 });
